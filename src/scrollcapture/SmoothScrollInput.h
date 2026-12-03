@@ -17,7 +17,7 @@ public:
         m_pending = std::min<int64_t>(m_pending, m_budget);
     }
     void Add(int64_t delta, int64_t inputTime, int64_t now) {
-        if (!delta || m_failed || now - inputTime > 120) return;
+        if (!delta || now - inputTime > 120) return;
         const int direction = delta > 0 ? 1 : -1;
         if (m_direction && m_direction != direction) return;
         m_direction = direction;
@@ -25,10 +25,12 @@ public:
         m_inputTime = inputTime;
     }
     void Feedback(int64_t movedRows, bool matched, int64_t now, bool freshAfterInjection) {
-        m_failed = !matched;
         m_feedbackTime = now;
         m_debt = std::max<int64_t>(0, m_debt - std::abs(movedRows));
-        if (!matched) { m_pending = 0; return; }
+        // 匹配失败时继续响应输入：未确认位移仍受预算限制，新帧与最后成功基准的位移
+        // 不会超出搜索范围；静止画面无法自行恢复，停止注入会永久卡住。
+        // 失败期间不清零 debt，否则可能越过重叠区。
+        if (!matched) return;
         // 未响应/滚到边界时等满观察窗口；旧样本不能解除累计位移预算。
         if (movedRows == 0 && freshAfterInjection && now - m_lastInject >= 400) {
             m_debt = 0;
@@ -36,7 +38,7 @@ public:
         }
     }
     int64_t Next(int64_t now) {
-        if (m_failed || now - m_inputTime > 120 ||
+        if (now - m_inputTime > 120 ||
             (m_debt > 0 && now - std::max(m_feedbackTime, m_firstUnacked) > 120)) {
             m_pending = 0;
             return 0;
@@ -56,7 +58,6 @@ public:
     void DiscardPending() { m_pending = 0; }
 private:
     int m_budget, m_step, m_direction = 0;
-    bool m_failed = false;
     int64_t m_pending = 0, m_debt = 0, m_inputTime = 0, m_feedbackTime = 0, m_lastInject = 0, m_firstUnacked = 0;
 };
 }

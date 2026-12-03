@@ -40,17 +40,21 @@ static NSColor* ShotletScrollBorderColor() {
     border.lineWidth = 1;
     [border stroke];
 
-    // 提示靠选区左上角；反向警告在顶部空间不足时移入选区，保证可见。
-    NSString* hint = shotlet::TrNative(self.language, self.reverseScrollBlocked ? shotlet::TextId::ScrollReverseHint : shotlet::TextId::ScrollHint);
+    // 提示靠选区左上角；反向/失败警告在顶部空间不足时移入选区，保证可见。
+    const BOOL failed = self.failureMessage.length > 0;
+    const BOOL warning = self.reverseScrollBlocked || failed;
+    NSString* hint = self.reverseScrollBlocked
+        ? shotlet::TrNative(self.language, shotlet::TextId::ScrollReverseHint)
+        : failed ? self.failureMessage : shotlet::TrNative(self.language, shotlet::TextId::ScrollHint);
     NSDictionary* attributes = @{
         NSFontAttributeName: [NSFont systemFontOfSize:14],
-        NSForegroundColorAttributeName: self.reverseScrollBlocked ? NSColor.systemRedColor : NSColor.whiteColor
+        NSForegroundColorAttributeName: warning ? NSColor.systemRedColor : NSColor.whiteColor
     };
     const NSSize textSize = [hint sizeWithAttributes:attributes];
     const CGFloat gap = 8;
     CGFloat y = NSMaxY(self.selectionRect) + gap;
     if (y + textSize.height > NSMaxY(self.bounds)) {
-        if (!self.reverseScrollBlocked) return;
+        if (!warning) return;
         y = NSMaxY(self.selectionRect) - gap - textSize.height;
     }
     const CGFloat x = std::max(NSMinX(self.bounds),
@@ -268,14 +272,15 @@ private:
                 }
             }
             int64_t step = 0;
-            if (!m_paused.load() && m_targetValid.load() && m_matched.load()) {
+            // 匹配失败不阻止注入：SmoothScrollInput 的未确认预算保证不会越过重叠区。
+            if (!m_paused.load() && m_targetValid.load()) {
                 input.Add(m_pending.exchange(0), m_inputTime.load(), now);
                 step = input.Next(now);
             } else {
                 m_pending.store(0);
                 input.DiscardPending();
             }
-            if (step && !m_paused.load() && m_targetValid.load() && m_matched.load()) {
+            if (step && !m_paused.load() && m_targetValid.load()) {
                 m_injectedAt.store(mach_absolute_time());
                 m_driver.Inject(step, gesture ? MacScrollDriver::Phase::Changed : MacScrollDriver::Phase::Began);
                 gesture = true;
@@ -442,6 +447,13 @@ public:
         ShotletScrollMaskView* maskView = (ShotletScrollMaskView*)m_mask.contentView;
         if (maskView.reverseScrollBlocked != state.reverseScrollBlocked) {
             maskView.reverseScrollBlocked = state.reverseScrollBlocked;
+            maskView.needsDisplay = YES;
+        }
+        NSString* failure = state.state == ScrollCaptureState::Failed && !state.message.empty()
+            ? [NSString stringWithUTF8String:state.message.c_str()] : nil;
+        // 失败帧每帧都会发布快照，仅在文案变化时重绘。
+        if (!(failure == maskView.failureMessage || [failure isEqualToString:maskView.failureMessage])) {
+            maskView.failureMessage = failure;
             maskView.needsDisplay = YES;
         }
         const auto shownPreview = state.preview ? state.preview : state.viewport;

@@ -6,5 +6,7 @@
 @interface ShotletScrollMaskView : NSView
 @property(nonatomic) NSRect selectionRect;
 @property(nonatomic) BOOL reverseScrollBlocked;
+// 采集失败原因；非空时以警告色替换常规提示，避免失败后界面无反馈。
+@property(nonatomic, copy) NSString* failureMessage;
 @property(nonatomic) shotlet::Language language;
 @end

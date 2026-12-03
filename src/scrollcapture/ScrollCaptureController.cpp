@@ -225,6 +225,9 @@ void ScrollCaptureController::RunContinuous(uint64_t epoch, ScrollCaptureBackend
     const std::function<void()>& schedulePreview) {
     backend.ConfigureContinuousInput(state.viewport->height, limits.minOverlapRows);
     bool limitReached = false;
+    StitchStatus lastLoggedStatus = StitchStatus::Ok;
+    std::chrono::steady_clock::time_point lastLoggedAt{};
+    int repeatedFrames = 0;
     std::optional<std::chrono::steady_clock::time_point> quietSince;
     const auto observeQuiet = [&quietSince](bool quiet) {
         if (!quiet) quietSince.reset();
@@ -294,10 +297,26 @@ void ScrollCaptureController::RunContinuous(uint64_t epoch, ScrollCaptureBackend
         observeQuiet(result.status == StitchStatus::NoChange);
         backend.FrameFeedback(result, matched,
             image.height - stitcher.FixedHeaderHeight() - stitcher.FixedFooterHeight());
-        Logger::Debug("[ScrollCapture] continuous status={} dy={} confidence={:.3f} anchor={} columnExclusion={} captureMs={:.2f} matchMs={:.2f}",
-            int(result.status), result.dy, result.confidence, result.usedAnchorSearch, result.usedColumnExclusion,
-            std::chrono::duration<double, std::milli>(matchStart - start).count(),
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - matchStart).count());
+        // 静止或持续失败时每帧结果相同：状态变化时立即记录，重复状态每秒汇总一次。
+        const auto logNow = std::chrono::steady_clock::now();
+        if (result.status != StitchStatus::Ok && result.status == lastLoggedStatus) {
+            ++repeatedFrames;
+            if (logNow - lastLoggedAt >= std::chrono::seconds(1)) {
+                Logger::Debug("[ScrollCapture] continuous status={} repeated={} reason={}",
+                    int(result.status), repeatedFrames, matched ? "" : stitcher.GetLastErrorMessage());
+                repeatedFrames = 0;
+                lastLoggedAt = logNow;
+            }
+        } else {
+            Logger::Debug("[ScrollCapture] continuous status={} dy={} confidence={:.3f} anchor={} columnExclusion={} captureMs={:.2f} matchMs={:.2f} reason={}",
+                int(result.status), result.dy, result.confidence, result.usedAnchorSearch, result.usedColumnExclusion,
+                std::chrono::duration<double, std::milli>(matchStart - start).count(),
+                std::chrono::duration<double, std::milli>(logNow - matchStart).count(),
+                matched ? "" : stitcher.GetLastErrorMessage());
+            lastLoggedStatus = result.status;
+            lastLoggedAt = logNow;
+            repeatedFrames = 0;
+        }
         if (!matched) {
             limitReached = result.status == StitchStatus::LimitReached;
             state.state = ScrollCaptureState::Failed;
