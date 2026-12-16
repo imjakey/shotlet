@@ -258,14 +258,17 @@ function Invoke-CaptureSdkExport {
         throw "Capture SDK export script not found: $scriptPath"
     }
 
-    # Windows 的应用执行别名可能存在却无法运行代码，优先检查当前环境的 python。
-    foreach ($name in @("python.exe", "py.exe", "python3.exe")) {
-        $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue
-        if (-not $command) { continue }
-
+    # PATH 中可能有多个同名解释器，逐个探测，避免把路径数组当作一条命令执行。
+    $candidates = Get-Command -Name python.exe,py.exe,python3.exe -CommandType Application -All -ErrorAction SilentlyContinue
+    foreach ($command in $candidates) {
         $launcherArgs = @()
-        if ($name -eq "py.exe") { $launcherArgs = @("-3") }
-        $major = & $command.Path @launcherArgs -c 'import sys; print(sys.version_info[0])' 2>$null
+        if ($command.Name -eq "py.exe") { $launcherArgs = @("-3") }
+        try {
+            $major = & $command.Path @launcherArgs -c 'import sys; print(sys.version_info[0])' 2>$null
+        } catch {
+            # 跳过无法启动的应用执行别名，继续检查下一个候选项。
+            continue
+        }
         if ($LASTEXITCODE -ne 0 -or "$major" -ne "3") { continue }
 
         # 只允许探测阶段切换解释器，构建失败时保留原始退出码。

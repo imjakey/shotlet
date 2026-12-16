@@ -11,6 +11,10 @@ add_test(NAME capture_toolbar_tests COMMAND capture_toolbar_tests)
 # 真实进程测试不依赖 GTest，也不初始化 SDL 或桌面窗口。
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    if(WIN32)
+        add_test(NAME build_sdk_tests COMMAND
+            ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_build_sdk.py)
+    endif()
     add_test(NAME cmake_patch_tests COMMAND
         ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_cmake_patch.py
         "${SDL3_DIR}" "${CMAKE_COMMAND}" "${GIT_EXECUTABLE}")
