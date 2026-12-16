@@ -1,4 +1,4 @@
-# Shotlet Windows Static Build Script
+﻿# Shotlet Windows Static Build Script
 # Prerequisites: CMake 3.20+, Visual Studio 2019/2022/2026
 # Dependencies: ./imgui, ./sdl3
 
@@ -252,6 +252,30 @@ function Find-NodeLibrary {
     return $null
 }
 
+function Invoke-CaptureSdkExport {
+    $scriptPath = Join-Path $PSScriptRoot "scripts/export-capture-sdk.py"
+    if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
+        throw "Capture SDK export script not found: $scriptPath"
+    }
+
+    # Windows 的应用执行别名可能存在却无法运行代码，优先检查当前环境的 python。
+    foreach ($name in @("python.exe", "py.exe", "python3.exe")) {
+        $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue
+        if (-not $command) { continue }
+
+        $launcherArgs = @()
+        if ($name -eq "py.exe") { $launcherArgs = @("-3") }
+        $major = & $command.Path @launcherArgs -c 'import sys; print(sys.version_info[0])' 2>$null
+        if ($LASTEXITCODE -ne 0 -or "$major" -ne "3") { continue }
+
+        # 只允许探测阶段切换解释器，构建失败时保留原始退出码。
+        & $command.Path @launcherArgs $scriptPath
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        return
+    }
+    throw "A working Python 3 interpreter is required to export the capture SDK."
+}
+
 $BuildApp = $true
 $BuildNode = $false
 $BuildSdk = $false
@@ -326,16 +350,7 @@ if ($missing.Count -gt 0) {
 }
 
 if ($BuildSdk) {
-    # SDK 使用独立的构建目录，单独导出时跳过应用的 CMake 配置。
-    $ExportScript = Join-Path $ScriptDir "scripts/export-capture-sdk.py"
-    if (Get-Command py.exe -ErrorAction SilentlyContinue) {
-        & py.exe -3 $ExportScript
-    } elseif (Get-Command python.exe -ErrorAction SilentlyContinue) {
-        & python.exe $ExportScript
-    } else {
-        & python3.exe $ExportScript
-    }
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Invoke-CaptureSdkExport
     if (-not ($BuildApp -or $BuildNode -or $BuildTests)) { exit 0 }
 }
 

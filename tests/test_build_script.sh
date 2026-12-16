@@ -4,6 +4,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# Windows PowerShell 5.1 按本地代码页读取无 BOM 的脚本，中文注释可能吞掉下一行命令。
+if [[ "$(head -c 3 "$REPO_DIR/build.ps1")" != $'\xEF\xBB\xBF' ]]; then
+    echo "build.ps1 必须保留 UTF-8 BOM" >&2
+    exit 1
+fi
+
 HELP_OUTPUT="$("$REPO_DIR/build.sh" --help)"
 
 grep -q -- "--app" <<< "$HELP_OUTPUT"
