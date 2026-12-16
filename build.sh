@@ -6,6 +6,7 @@ cd "$SCRIPT_DIR"
 
 BUILD_APP=1
 BUILD_NODE=0
+BUILD_SDK=0
 BUILD_TESTS=0
 BUILD_DIR="build"
 
@@ -14,17 +15,20 @@ usage() {
     echo "  $0"
     echo "  $0 --app|-a|app"
     echo "  $0 --node|-n|node"
+    echo "  $0 --sdk|-s|sdk"
     echo "  $0 --tests|-t|tests"
     echo "  $0 --all|all"
     echo ""
     echo "Commands:"
     echo "  --app, -a, app       build shotlet app/executable"
     echo "  --node, -n, node     build Node-API addon"
+    echo "  --sdk, -s, sdk       export capture SDK and helper (macOS)"
     echo "  --tests, -t, tests   build shotlet_tests"
     echo "  --all, all           build app, Node addon, and tests"
     echo ""
     echo "Outputs:"
     echo "  app/tests            build/"
+    echo "  sdk                  dist/capture-sdk/<platform>-<arch>/"
     echo "  node on macOS        build/native/darwin-arm64/shotlet.node and build/native/darwin-x64/shotlet.node"
     echo "  node on other OS     build/shotlet.node"
     echo ""
@@ -40,6 +44,9 @@ if [ $# -gt 0 ]; then
                 ;;
             --node|-n|node)
                 BUILD_NODE=1
+                ;;
+            --sdk|-s|sdk)
+                BUILD_SDK=1
                 ;;
             --tests|-t|tests)
                 BUILD_TESTS=1
@@ -66,6 +73,10 @@ fi
 if [ ! -d "./imgui" ]; then
     echo "Error: imgui directory not found at ./imgui"
     exit 1
+fi
+
+if [ "$BUILD_SDK" -eq 1 ]; then
+    python3 scripts/export-capture-sdk.py
 fi
 
 BUILD_JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"

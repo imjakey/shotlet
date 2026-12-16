@@ -8,6 +8,7 @@ HELP_OUTPUT="$("$REPO_DIR/build.sh" --help)"
 
 grep -q -- "--app" <<< "$HELP_OUTPUT"
 grep -q -- "--node" <<< "$HELP_OUTPUT"
+grep -q -- "--sdk" <<< "$HELP_OUTPUT"
 grep -q -- "--tests" <<< "$HELP_OUTPUT"
 grep -q -- "--all" <<< "$HELP_OUTPUT"
 grep -q -- "Commands:" <<< "$HELP_OUTPUT"

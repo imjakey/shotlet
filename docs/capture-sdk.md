@@ -4,13 +4,17 @@ SDK 供 Go、C、C++ 等宿主复用。推荐宿主直接打包 `runtime/` 内�
 
 ## 构建与导出
 
-在 Shotlet 仓库运行：
+导出需要 Python 3。在 Shotlet 仓库根目录运行以下任一命令。
 
 ```sh
-python3 scripts/export-capture-sdk.py
+make sdk             # 已安装 GNU Make 和 python3
+./build.sh --sdk     # macOS
+.\build.ps1 --sdk    # Windows PowerShell
 ```
 
-默认使用独立 `build/capture-sdk/` 构建目录，导出到 `dist/capture-sdk/darwin-arm64/` 或相应平台架构目录。可用 `--build-dir`、`--output`、`--config` 与 `--jobs` 调整；不会改写既有应用或 Node addon 的构建缓存。`SHOTLET_BUILD_CAPTURE_SDK` 默认关闭，既有构建行为不变。
+三个入口均调用 `scripts/export-capture-sdk.py`。默认使用独立的 `build/capture-sdk/` 构建目录，导出到 `dist/capture-sdk/darwin-arm64/` 或相应平台架构目录，不会改写应用或 Node addon 的构建缓存。构建脚本的 `--all` 不包含 SDK，需显式指定 `--sdk`。
+
+需要自定义参数时，可直接运行 `python3 scripts/export-capture-sdk.py --help` 查看 `--build-dir`、`--output`、`--config` 与 `--jobs` 的用法。
 
 产物包含公共 C 头文件、SDK/core/SDL 静态库、`ShotletCaptureConfig.cmake`、辅助程序、资源、依赖许可与 `manifest.json`。清单记录格式、ABI、协议版本、平台、架构、最低系统版本、`capabilities`（包含 `capture`、`permissions-v1`、`host-permissions-v1` 与 `actions-v1`）及 SHA-256；SDK 静态库只适用于对应平台、架构与兼容 C++ 工具链。macOS 辅助程序使用本机 ad-hoc 签名，正式分发由宿主统一完成签名、公证。
 

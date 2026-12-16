@@ -162,8 +162,9 @@ shotlet/
 ```bash
 ./build.sh          # 构建应用
 ./build.sh --node   # 构建 Node-API addon
+./build.sh --sdk    # 构建并导出截图 SDK 和辅助程序
 ./build.sh --tests  # 构建测试
-./build.sh --all    # 构建全部目标
+./build.sh --all    # 构建应用、Node-API addon 和测试
 ```
 
 Linux 的 X11 基础功能、DEB／TGZ 打包和 glibc 2.28 兼容构建见 [Linux 适配说明](docs/linux.md)。Wayland、录屏、OCR、长截图、贴图和全局热键尚未开放。
@@ -175,8 +176,9 @@ Linux 的 X11 基础功能、DEB／TGZ 打包和 glibc 2.28 兼容构建见 [Lin
 ```powershell
 .\build.ps1          # 构建应用
 .\build.ps1 --node   # 构建 Node-API addon
+.\build.ps1 --sdk    # 构建并导出截图 SDK 和辅助程序
 .\build.ps1 --tests  # 构建测试
-.\build.ps1 --all    # 构建全部目标
+.\build.ps1 --all    # 构建应用、Node-API addon 和测试
 ```
 
 测试依赖通过 vcpkg 查找。安装 GoogleTest 后设置 `VCPKG_ROOT`：
@@ -436,7 +438,9 @@ cmake -S . -B build \
 
 ## 截图 SDK 与宿主运行时
 
-Go、C、C++ 宿主可使用 `python3 scripts/export-capture-sdk.py` 导出的预编译 C SDK 与独立截图辅助程序，无需 Node.js。宿主模式提供与独立应用相同的截图工具栏（OCR、贴图、保存、录制），选区截图返回图片，不读写独立应用设置、不启用历史、托盘、热键或剪贴板输出，权限状态由宿主传入，既有独立应用和 Node addon 默认行为不变。接口、产物清单和生命周期约定见 [截图 SDK](docs/capture-sdk.md)。
+在仓库根目录运行 `make sdk` 可为 Go、C、C++ 宿主导出预编译 C SDK 与独立截图辅助程序。导出需要 Python 3，无需 Node.js。产物位于 `dist/capture-sdk/<平台>-<架构>/`。
+
+宿主模式提供与独立应用相同的截图工具栏（OCR、贴图、保存、录制），选区截图返回图片，不读写独立应用设置、不启用历史、托盘、热键或剪贴板输出，权限状态由宿主传入，既有独立应用和 Node addon 默认行为不变。接口、产物清单和生命周期约定见 [截图 SDK](docs/capture-sdk.md)。
 
 ## 使用案例
 

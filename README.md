@@ -92,8 +92,9 @@ On macOS:
 ```bash
 ./build.sh          # Build the app
 ./build.sh --node   # Build the Node-API addon
+./build.sh --sdk    # Export the capture SDK and helper
 ./build.sh --tests  # Build tests
-./build.sh --all    # Build all targets
+./build.sh --all    # Build the app, Node-API addon, and tests
 ```
 
 On Windows, `build.ps1` detects an installed Visual Studio CMake generator:
@@ -101,8 +102,9 @@ On Windows, `build.ps1` detects an installed Visual Studio CMake generator:
 ```powershell
 .\build.ps1          # Build the app
 .\build.ps1 --node   # Build the Node-API addon
+.\build.ps1 --sdk    # Export the capture SDK and helper
 .\build.ps1 --tests  # Build tests
-.\build.ps1 --all    # Build all targets
+.\build.ps1 --all    # Build the app, Node-API addon, and tests
 ```
 
 To build tests on Windows, install GoogleTest with vcpkg and set `VCPKG_ROOT`:
@@ -193,10 +195,10 @@ The addon returns image data for Pin and OCR actions; a normal completion return
 
 ## Capture SDK
 
-Go, C, and C++ hosts can export a standalone C SDK and helper process using:
+With Python 3 and GNU Make installed, run the following command from the repository root to export the C SDK and helper for Go, C, and C++ hosts.
 
 ```bash
-python3 scripts/export-capture-sdk.py
+make sdk
 ```
 
 The host mode returns selected-region images, supports OCR, pinning, saving, and recording, and leaves history, tray, global shortcuts, and clipboard output to the host. See [docs/capture-sdk.md](docs/capture-sdk.md) for the ABI, helper protocol, permissions, and resource lifetime contract.

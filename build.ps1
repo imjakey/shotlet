@@ -16,18 +16,21 @@ function Show-Usage {
     Write-Host "  .\build.ps1"
     Write-Host "  .\build.ps1 --app|-a|app"
     Write-Host "  .\build.ps1 --node|-n|node"
+    Write-Host "  .\build.ps1 --sdk|-s|sdk"
     Write-Host "  .\build.ps1 --tests|-t|tests"
     Write-Host "  .\build.ps1 --all|all"
     Write-Host ""
     Write-Host "Commands:"
     Write-Host "  --app, -a, app       build shotlet app/executable"
     Write-Host "  --node, -n, node     build Node-API addon"
+    Write-Host "  --sdk, -s, sdk       export capture SDK and helper"
     Write-Host "  --tests, -t, tests   build shotlet_tests"
     Write-Host "  --all, all           build app, Node addon, and tests"
     Write-Host ""
     Write-Host "Outputs:"
     Write-Host "  app                  build/Release/shotlet.exe"
     Write-Host "  node                 build/Release/shotlet.node"
+    Write-Host "  sdk                  dist/capture-sdk/win32-<arch>/"
     Write-Host "  tests                build/tests/Release/shotlet_tests.exe"
 }
 
@@ -251,6 +254,7 @@ function Find-NodeLibrary {
 
 $BuildApp = $true
 $BuildNode = $false
+$BuildSdk = $false
 $BuildTests = $false
 
 if ($BuildArgs.Count -gt 0) {
@@ -263,6 +267,10 @@ if ($BuildArgs.Count -gt 0) {
             }
             { $_ -in @("--node", "-n", "node") } {
                 $BuildNode = $true
+                break
+            }
+            { $_ -in @("--sdk", "-s", "sdk") } {
+                $BuildSdk = $true
                 break
             }
             { $_ -in @("--tests", "-t", "tests") } {
@@ -315,6 +323,20 @@ if ($missing.Count -gt 0) {
     Write-Host "  ├── imgui/          (ImGui source)"
     Write-Host "  ├── sdl3/           (SDL3 source)"
     exit 1
+}
+
+if ($BuildSdk) {
+    # SDK 使用独立的构建目录，单独导出时跳过应用的 CMake 配置。
+    $ExportScript = Join-Path $ScriptDir "scripts/export-capture-sdk.py"
+    if (Get-Command py.exe -ErrorAction SilentlyContinue) {
+        & py.exe -3 $ExportScript
+    } elseif (Get-Command python.exe -ErrorAction SilentlyContinue) {
+        & python.exe $ExportScript
+    } else {
+        & python3.exe $ExportScript
+    }
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if (-not ($BuildApp -or $BuildNode -or $BuildTests)) { exit 0 }
 }
 
 # ─── Configure ───
