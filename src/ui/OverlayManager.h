@@ -99,8 +99,8 @@ public:
     void SetImageEditorForTest(std::unique_ptr<ImageEditor> editor);
 
 private:
-    // 检测鼠标在哪个屏幕上，更新活跃 Overlay（anyHasSelection 由调用方传入，避免重复扫描）
-    void UpdateActiveScreen(bool anyHasSelection);
+    // 用同一次鼠标采样更新活跃屏幕，并在 Windows 上分发画布输入。
+    void UpdateGlobalMouseState(bool anyHasSelection);
 #if defined(SHOTLET_PLATFORM_MACOS) || defined(SHOTLET_PLATFORM_WINDOWS)
     // 滚动截图完成回调入口：同步创建编辑器并隐藏 overlay。
     // 失败返回 false（来源 overlay 保留结果供重试/保存）

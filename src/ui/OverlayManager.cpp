@@ -684,24 +684,7 @@ namespace shotlet {
             }
         }
 
-        // 更新活跃屏幕
-        UpdateActiveScreen(anyHasSelection);
-        SyncActiveOverlayToSelection();
-
-#if defined(SHOTLET_PLATFORM_WINDOWS)
-        {
-            POINT pt;
-            GetCursorPos(&pt);
-            bool leftDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-            ScreenOverlay* mouseOverlay = HitTestMouseOverlay(static_cast<float>(pt.x), static_cast<float>(pt.y));
-            if (!mouseOverlay) {
-                mouseOverlay = GetActiveOverlay();
-            }
-            if (mouseOverlay) {
-                mouseOverlay->ProcessGlobalMouseState(pt.x, pt.y, leftDown);
-            }
-        }
-#endif
+        UpdateGlobalMouseState(anyHasSelection);
 
         // 设置选区锁定：已有选区时，其他屏幕不允许画新选区
         for (auto& overlay : m_overlays) {
@@ -1021,10 +1004,10 @@ namespace shotlet {
         return nullptr;
     }
 
-    void OverlayManager::UpdateActiveScreen(bool anyHasSelection) {
-        // 获取鼠标位置
+    void OverlayManager::UpdateGlobalMouseState(bool anyHasSelection) {
+        // SDL 的 Windows 后端每次轮询都按系统主副键设置映射按键，SDL_BUTTON_LMASK 表示主键。
         float mouseX, mouseY;
-        SDL_GetGlobalMouseState(&mouseX, &mouseY);
+        [[maybe_unused]] const auto buttons = SDL_GetGlobalMouseState(&mouseX, &mouseY);
 
         // 记录初始鼠标位置，只有鼠标真正移动后才触发蒙层销毁
         if (m_initialMousePos.x < 0) {
@@ -1039,7 +1022,8 @@ namespace shotlet {
         }
 
         // 查找鼠标所在的 Overlay
-        if (ScreenOverlay* overlay = HitTestMouseOverlay(mouseX, mouseY)) {
+        ScreenOverlay* overlay = HitTestMouseOverlay(mouseX, mouseY);
+        if (overlay) {
             // 鼠标真正移动过才永久移除蒙层
             if (m_mouseHasMoved && overlay->IsDimmed()) {
                 overlay->RemoveDim();
@@ -1050,6 +1034,15 @@ namespace shotlet {
                 ActivateOverlay(overlay, true);
             }
         }
+        SyncActiveOverlayToSelection();
+
+#if defined(SHOTLET_PLATFORM_WINDOWS)
+        if (!overlay) overlay = GetActiveOverlay();
+        if (overlay) {
+            const bool primaryDown = (buttons & SDL_BUTTON_LMASK) != 0;
+            overlay->ProcessGlobalMouseState(mouseX, mouseY, primaryDown);
+        }
+#endif
     }
 
 } // namespace shotlet

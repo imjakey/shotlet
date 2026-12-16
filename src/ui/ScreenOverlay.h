@@ -59,7 +59,7 @@ public:
     void ResetForReuse();
     void ProcessEvent(const SDL_Event& event);
 #if defined(SHOTLET_PLATFORM_WINDOWS)
-    void ProcessGlobalMouseState(int globalX, int globalY, bool leftDown);
+    void ProcessGlobalMouseState(float globalX, float globalY, bool primaryDown);
 #endif
     void RenderFrame();
     void SetTheme(Theme theme);
@@ -151,11 +151,11 @@ private:
     bool m_shouldClose = false, m_hasResult = false, m_nsAppActivated = false;
     bool m_preCreated = false;
 #if defined(SHOTLET_PLATFORM_WINDOWS)
-    bool m_winLeftWasDown = false;
+    bool m_winPrimaryWasDown = false;
     bool m_winMouseDownOnCanvas = false;
-    uint32_t m_winLastClickTime = 0;    // 上次左键按下的时间戳（用于双击检测）
-    float m_winLastClickPosX = 0.0f;    // 上次左键按下的 X（用于双击位置检测）
-    float m_winLastClickPosY = 0.0f;    // 上次左键按下的 Y（用于双击位置检测）
+    uint32_t m_winLastClickTime = 0;    // 上次主键按下的时间戳（毫秒）
+    float m_winLastClickPosX = 0.0f;    // 上次主键按下的窗口内坐标（物理像素）
+    float m_winLastClickPosY = 0.0f;
 #endif
 
     void* m_nativeWindow = nullptr;

@@ -37,8 +37,7 @@ namespace shotlet {
             m_canvas->OnKeyDown(event.key.key, event.key.mod, event.key.repeat);
         }
 
-        // Windows mouse input is handled from ProcessGlobalMouseState because
-        // the SDL window can miss pointer messages in the layered/topmost path.
+        // Windows 分层置顶窗口可能漏收鼠标消息，画布输入由全局轮询统一分发。
 #else
         if (!m_created || !m_imguiContext) return;
 
@@ -113,20 +112,20 @@ namespace shotlet {
     }
 
 #if defined(SHOTLET_PLATFORM_WINDOWS)
-    void ScreenOverlay::ProcessGlobalMouseState(int globalX, int globalY, bool leftDown) {
+    void ScreenOverlay::ProcessGlobalMouseState(float globalX, float globalY, bool primaryDown) {
         if (!m_created || !m_canvas || !m_imguiContext) return;
 
         ImGuiContext* prevCtx = ImGui::GetCurrentContext();
         ImGui::SetCurrentContext(m_imguiContext);
 
-        const float localX = static_cast<float>(globalX - m_config.physicalX);
-        const float localY = static_cast<float>(globalY - m_config.physicalY);
+        const float localX = globalX - m_config.physicalX;
+        const float localY = globalY - m_config.physicalY;
         const ImVec2 mousePos(localX, localY);
         const bool inside = localX >= 0.0f && localY >= 0.0f &&
                             localX < static_cast<float>(m_config.physicalWidth) &&
                             localY < static_cast<float>(m_config.physicalHeight);
 
-        if (leftDown && !m_winLeftWasDown) {
+        if (primaryDown && !m_winPrimaryWasDown) {
             m_winMouseDownOnCanvas = false;
             if (inside && !m_selectionLocked) {
                 bool inToolbarArea = false;
@@ -171,16 +170,16 @@ namespace shotlet {
                     }
                 }
             }
-        } else if (leftDown && m_winLeftWasDown && m_winMouseDownOnCanvas) {
+        } else if (primaryDown && m_winPrimaryWasDown && m_winMouseDownOnCanvas) {
             m_canvas->OnMouseMove(mousePos);
-        } else if (!leftDown && m_winLeftWasDown) {
+        } else if (!primaryDown && m_winPrimaryWasDown) {
             if (m_winMouseDownOnCanvas) {
                 m_canvas->OnMouseUp(mousePos);
             }
             m_winMouseDownOnCanvas = false;
         }
 
-        m_winLeftWasDown = leftDown;
+        m_winPrimaryWasDown = primaryDown;
         ImGui::SetCurrentContext(prevCtx);
     }
 #endif
