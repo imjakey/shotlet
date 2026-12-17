@@ -1,5 +1,4 @@
 #include "shotlet/capture.h"
-#include <stdio.h>
 
 /* 无效请求必须在创建窗口和请求系统权限之前失败，测试不采集真实屏幕。 */
 int main(void) {
@@ -31,6 +30,5 @@ int main(void) {
     shotlet_capture_result_release(&result);
     shotlet_capture_result_release(NULL);
     if (result.rgba != NULL || result.owner != NULL || result.data_size != 0) return 7;
-    puts("截图 SDK 的 C ABI、参数校验与空结果释放契约通过");
     return 0;
 }

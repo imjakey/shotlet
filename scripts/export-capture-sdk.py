@@ -101,6 +101,8 @@ def main():
                     "-DSHOTLET_BUILD_TESTS=OFF"], check=True)
     subprocess.run(["cmake", "--build", str(build), "--config", args.config, "--target",
                     "shotlet_capture", "capture_sdk_check", "--parallel", str(args.jobs)], check=True)
+    # 由导出脚本直接输出中文，避免 MSBuild 按本地代码页解码测试程序的 UTF-8 输出。
+    print("截图 SDK 的 C ABI、参数校验与空结果释放契约通过", flush=True)
     export_package(build, output.resolve(), args.config)
 
 
