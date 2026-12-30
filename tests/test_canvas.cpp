@@ -115,6 +115,23 @@ TEST(CanvasMosaicRegionTest, UndoRestoresOriginalPixelsInsideSelection) {
     }
 }
 
+TEST(CanvasSelectionTest, CanConfirmOnlyAfterSelectionAndOutsideTextInput) {
+    Canvas canvas;
+    SetTestScreenshot(canvas);
+    EXPECT_FALSE(canvas.CanConfirmSelection());
+    canvas.OnMouseDown(ImVec2(10, 10));
+    canvas.OnMouseMove(ImVec2(80, 80));
+    EXPECT_FALSE(canvas.CanConfirmSelection());
+    canvas.OnMouseUp(ImVec2(80, 80));
+    EXPECT_TRUE(canvas.CanConfirmSelection());
+
+    canvas.SetTool(ToolType::Text, false);
+    canvas.OnMouseDown(ImVec2(40, 40));
+    canvas.OnMouseUp(ImVec2(40, 40));
+    ASSERT_TRUE(canvas.IsTextInputActive());
+    EXPECT_FALSE(canvas.CanConfirmSelection());
+}
+
 TEST(CanvasTextureUpdateTest, DeletingSelectedLayerUploadsTextureOnce) {
     Canvas canvas;
 

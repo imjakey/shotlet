@@ -22,23 +22,6 @@ namespace shotlet {
 #if defined(SHOTLET_PLATFORM_MACOS)
         if (m_scrollCapture) return;
 #endif
-#if defined(SHOTLET_PLATFORM_WINDOWS)
-        if (!m_created || !m_imguiContext) return;
-
-        ImGuiContext* prevCtx = ImGui::GetCurrentContext();
-        ImGui::SetCurrentContext(m_imguiContext);
-        ImGui_ImplSDL3_ProcessEvent(const_cast<SDL_Event*>(&event));
-        // 子工具栏输入框聚焦时按键归 ImGui 处理，不再转发给画布（与 ImageEditor 一致）。
-        const bool imguiWantsText = ImGui::GetIO().WantTextInput;
-        ImGui::SetCurrentContext(prevCtx);
-
-        if (event.type == SDL_EVENT_KEY_DOWN && m_canvas &&
-            (m_canvas->IsTextInputActive() || !imguiWantsText)) {
-            m_canvas->OnKeyDown(event.key.key, event.key.mod, event.key.repeat);
-        }
-
-        // Windows 分层置顶窗口可能漏收鼠标消息，画布输入由全局轮询统一分发。
-#else
         if (!m_created || !m_imguiContext) return;
 
 #if defined(SHOTLET_PLATFORM_LINUX)
@@ -59,9 +42,16 @@ namespace shotlet {
 
         if (event.type == SDL_EVENT_KEY_DOWN && m_canvas &&
             (m_canvas->IsTextInputActive() || !imguiWantsText)) {
+            if (!event.key.repeat && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) &&
+                m_canvas->CanConfirmSelection()) {
+                m_hasResult = true;
+                return;
+            }
             m_canvas->OnKeyDown(event.key.key, event.key.mod, event.key.repeat);
         }
 
+        // Windows 分层置顶窗口可能漏收鼠标消息，画布鼠标输入由全局轮询统一分发。
+#if !defined(SHOTLET_PLATFORM_WINDOWS)
         if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
             float x = static_cast<float>(event.button.x);
             float y = static_cast<float>(event.button.y);

@@ -109,6 +109,9 @@ namespace shotlet {
 
         // 选区查询
         bool HasSelection() const { return m_state != SelectionState::None; }
+        bool CanConfirmSelection() const {
+            return m_state == SelectionState::Selected && !m_mouseDown && !m_textInput.active;
+        }
         ImRect GetSelection() const { return GetSelectionRect(); }
 
         // 鼠标交互（由 EditorWindow 调用）
