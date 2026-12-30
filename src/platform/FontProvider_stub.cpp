@@ -3,6 +3,7 @@
 namespace shotlet {
     std::vector<const unsigned char*> GetCachedFontData() { return {}; }
     std::vector<int> GetCachedFontDataSizes() { return {}; }
+    bool LoadNextCachedFontData() { return false; }
 
     std::vector<std::string> GetChineseFontPaths() {
         return {};

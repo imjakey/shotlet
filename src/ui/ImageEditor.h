@@ -75,12 +75,14 @@ public:
                                 bool pinRequested, bool saveRequested, bool ocrRequested);
 
 private:
+    friend class WindowsFontFallbackTest;
     void RenderViewport();   // 视口、只读状态栏和顶部工具栏
     bool CreateSDLWindow();
     bool InstallWindowHitTest();
     void UpdateMinimumWindowSize(float uiScale);
     void DestroySDLWindow();
     bool InitializeImGui();
+    void InitializeImGuiFonts(ImGuiIO& io, float uiScale);
     void ShutdownImGui();
 
     ScreenOverlay::Config m_config;

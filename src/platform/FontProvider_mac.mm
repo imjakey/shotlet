@@ -165,6 +165,10 @@ std::vector<int> GetCachedFontDataSizes() {
     return GetFontDataCache().dataSizes;
 }
 
+bool LoadNextCachedFontData() {
+    return false;
+}
+
 // ImGui 字体 atlas：实际传入的是像素字号 px
 // Retina 屏在默认缩放模式下，1 pt = 2 px
 float GetTextLayerFontSize() {
