@@ -5,6 +5,7 @@
 #include "app/Application.h"
 #include "platform/FontProvider.h"
 #include "utils/Logger.h"
+#include "utils/UiFontUtils.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
@@ -84,6 +85,26 @@ namespace shotlet {
         }
     }
 
+    void ScreenOverlay::InitializeImGuiFonts(ImGuiIO &io, float uiScale) {
+        ImFontConfig fontConfig;
+        fontConfig.OversampleH = 1;
+        fontConfig.OversampleV = 1;
+
+        const float fontPixelSize = GetTextLayerFontSize() * uiScale;
+        ImFont *mainFont = ImGuiUtils::AddChineseFont(*io.Fonts, fontPixelSize, fontConfig,
+                                                      io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
+        if (!mainFont) {
+            ImFontConfig fallback;
+            fallback.SizePixels = fontPixelSize;
+            mainFont = io.Fonts->AddFontDefault(&fallback);
+        }
+        io.FontDefault = mainFont;
+
+        const float tooltipFontPixelSize = GetTooltipFontSize() * uiScale;
+        m_tooltipFont = ImGuiUtils::AddChineseFont(*io.Fonts, tooltipFontPixelSize, fontConfig,
+                                                   io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
+    }
+
     bool ScreenOverlay::InitializeImGui() {
         IMGUI_CHECKVERSION();
         m_imguiContext = ImGui::CreateContext();
@@ -94,64 +115,7 @@ namespace shotlet {
         io.IniFilename = nullptr;
 
         const float uiScale = ClampedUIScale(m_config.scaleFactor);
-        float fontPixelSize = GetTextLayerFontSize() * uiScale;
-        ImFontConfig fontConfig;
-        fontConfig.OversampleH = 1;
-        fontConfig.OversampleV = 1;
-        fontConfig.FontNo = GetChineseFontNo();
-        fontConfig.FontDataOwnedByAtlas = false;
-
-        ImFont *mainFont = nullptr;
-        auto fontData = GetCachedFontData();
-        auto fontDataSizes = GetCachedFontDataSizes();
-        if (!fontData.empty()) {
-            for (size_t i = 0; i < fontData.size(); i++) {
-                mainFont = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char *>(fontData[i]), fontDataSizes[i],
-                                                          fontPixelSize, &fontConfig,
-                                                          io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
-                if (mainFont)
-                    break;
-            }
-        } else {
-            auto fontPaths = GetChineseFontPaths();
-            fontConfig.FontDataOwnedByAtlas = true;
-            for (const auto &path: fontPaths) {
-                mainFont = io.Fonts->AddFontFromFileTTF(path.c_str(), fontPixelSize, &fontConfig,
-                                                        io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
-                if (mainFont)
-                    break;
-            }
-        }
-        if (!mainFont)
-            mainFont = io.Fonts->AddFontDefault(&fontConfig);
-        io.FontDefault = mainFont;
-
-        m_tooltipFont = nullptr;
-        float tooltipFontPixelSize = GetTooltipFontSize() * uiScale;
-        ImFontConfig tooltipFontConfig;
-        tooltipFontConfig.OversampleH = 1;
-        tooltipFontConfig.OversampleV = 1;
-        tooltipFontConfig.FontNo = GetChineseFontNo();
-        tooltipFontConfig.FontDataOwnedByAtlas = false;
-
-        if (!fontData.empty()) {
-            for (size_t i = 0; i < fontData.size(); i++) {
-                m_tooltipFont = io.Fonts->AddFontFromMemoryTTF(
-                        const_cast<unsigned char *>(fontData[i]), fontDataSizes[i], tooltipFontPixelSize,
-                        &tooltipFontConfig, io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
-                if (m_tooltipFont)
-                    break;
-            }
-        } else {
-            tooltipFontConfig.FontDataOwnedByAtlas = true;
-            auto fontPaths = GetChineseFontPaths();
-            for (const auto &path: fontPaths) {
-                m_tooltipFont = io.Fonts->AddFontFromFileTTF(path.c_str(), tooltipFontPixelSize, &tooltipFontConfig,
-                                                             io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
-                if (m_tooltipFont)
-                    break;
-            }
-        }
+        InitializeImGuiFonts(io, uiScale);
 
         ImGuiStyle &style = ImGui::GetStyle();
         style.WindowRounding = 11.0f;

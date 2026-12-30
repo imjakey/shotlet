@@ -76,6 +76,7 @@ namespace shotlet {
     std::vector<int> GetCachedFontDataSizes() {
         return Cache().data.empty() ? std::vector<int>{} : std::vector<int>{static_cast<int>(Cache().data.size())};
     }
+    bool LoadNextCachedFontData() { return false; }
     float GetTextLayerFontSize() { return 17.0f; }
     float GetTopTooltipFontSize() { return 15.0f; }
     float GetTooltipFontSize() { return 12.0f; }

@@ -290,6 +290,10 @@ if(GTest_FOUND)
         add_executable(windows_command_line_tests test_windows_command_line.cpp)
         target_link_libraries(windows_command_line_tests PRIVATE shotlet_core GTest::gtest_main)
         add_test(NAME windows_command_line_tests COMMAND windows_command_line_tests)
+
+        add_executable(windows_font_fallback_tests test_windows_font_fallback.cpp)
+        target_link_libraries(windows_font_fallback_tests PRIVATE shotlet_core GTest::gtest_main)
+        add_test(NAME windows_font_fallback_tests COMMAND windows_font_fallback_tests)
     endif()
 
     if(APPLE)

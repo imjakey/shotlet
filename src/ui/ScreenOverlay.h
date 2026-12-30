@@ -16,6 +16,7 @@ struct SDL_Window;
 struct SDL_GPUDevice;
 struct SDL_GPUTransferBuffer;
 struct ImGuiContext;
+struct ImGuiIO;
 struct ImFont;
 union SDL_Event;
 
@@ -100,11 +101,13 @@ public:
     ImGuiContext* GetImGuiContext() const { return m_imguiContext; }
 
 private:
+    friend class WindowsFontFallbackTest;
     bool CreateNativeWindow();
     void DestroyNativeWindow();
     bool CreateSDLWindow();
     void DestroySDLWindow();
     bool InitializeImGui();
+    void InitializeImGuiFonts(ImGuiIO& io, float uiScale);
     void ShutdownImGui();
     void ReleaseCaptureResources(bool abandonCanvasOnWindows = false);
     // 创建截图 GPU 纹理并做首次全量上传（ScreenOverlayGpuTexture.cpp）
